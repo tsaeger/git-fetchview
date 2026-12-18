@@ -59,11 +59,14 @@ enum Task {
         #[arg(last = true)]
         extra: Vec<String>,
     },
-    /// Lint Markdown and check the Mermaid diagrams in it (needs `npm ci`).
+    /// Check Markdown lint and formatting with rumdl and parse Mermaid diagrams.
     Docs {
         /// Fail if the tools are not installed, instead of skipping.
         #[arg(long)]
         require: bool,
+        /// Format Markdown in place before checking it.
+        #[arg(long)]
+        fix: bool,
     },
     /// Test coverage with cargo-llvm-cov: a summary, or --html / --lcov reports.
     Coverage {
@@ -142,7 +145,10 @@ fn run(task: Task) -> Result<()> {
     match task {
         Task::Ci => {
             run(Task::Headers { fix: false })?;
-            run(Task::Docs { require: false })?;
+            run(Task::Docs {
+                require: false,
+                fix: false,
+            })?;
             run(Task::Lint)?;
             run(Task::Check)?;
             run(Task::Test)?;
@@ -196,7 +202,7 @@ fn run(task: Task) -> Result<()> {
             lcov,
             require,
         } => coverage(html, lcov, require),
-        Task::Docs { require } => docs(require),
+        Task::Docs { require, fix } => docs(require, fix),
         Task::Headers { fix } => headers::run(fix),
         Task::Changelog { check, tag } => changelog(check, tag.as_deref()),
         Task::Dist => dist(),
@@ -399,24 +405,33 @@ fn fuzz(target: &str, extra: &[String]) -> Result<()> {
     cargo(&args)
 }
 
-/// The Markdown tools are npm dev dependencies (`package.json`), installed
-/// with `npm ci`. They are optional locally so the Rust checks still run
-/// without node.
-fn docs(require: bool) -> Result<()> {
-    // CI always has the tools; a laptop may not.
-    let require = require || std::env::var_os("CI").is_some();
-    let lint = std::path::Path::new("node_modules/.bin/markdownlint-cli2");
+fn docs(require: bool, fix: bool) -> Result<()> {
+    let require = require || fix || std::env::var_os("CI").is_some();
+    let rumdl = Command::new("rumdl")
+        .arg("--version")
+        .output()
+        .is_ok_and(|out| out.status.success());
     let mermaid = std::path::Path::new("node_modules/mermaid");
-    if !lint.exists() || !mermaid.exists() {
+    if !rumdl || !mermaid.exists() {
+        let setup = "use nix develop for rumdl and run npm ci for Mermaid";
         if require {
-            bail!("the docs tools are not installed (run `npm ci`)");
+            bail!("the docs tools are not installed ({setup})");
         }
-        eprintln!("xtask: skipping docs checks, run `npm ci` to enable them");
+        eprintln!("xtask: skipping docs checks ({setup})");
         return Ok(());
     }
-    exec(Command::new(lint))?;
     let mut files = vec!["README.md".to_owned(), "AGENTS.md".to_owned()];
     collect_markdown(std::path::Path::new("docs"), &mut files)?;
+    let mut fmt = Command::new("rumdl");
+    fmt.arg("fmt");
+    if !fix {
+        fmt.arg("--check");
+    }
+    fmt.args(&files);
+    exec(fmt)?;
+    let mut lint = Command::new("rumdl");
+    lint.arg("check").args(&files);
+    exec(lint)?;
     let mut cmd = Command::new("node");
     cmd.arg("scripts/check-mermaid.mjs").args(&files);
     exec(cmd)

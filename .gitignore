@@ -33,6 +33,9 @@ perf.data*
 # Node tooling (backlog.md)
 /node_modules/
 
+# Markdown linting
+/.rumdl_cache/
+
 # Local env
 .env
 .env.*

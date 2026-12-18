@@ -32,7 +32,8 @@
             (pkgs.cargo-llvm-cov.overrideAttrs { doCheck = false; })
             pkgs.git-cliff
             pkgs.git
-            pkgs.nodejs # for backlog.md: `npm ci`, then `npx backlog`
+            pkgs.rumdl
+            pkgs.nodejs # Mermaid checks and backlog.md
           ];
         };
 

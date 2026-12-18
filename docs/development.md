@@ -7,7 +7,8 @@ Everything goes through `cargo xtask`:
 
 ```sh
 cargo xtask ci            # headers, docs, lint, check, test, doc, deny, audit
-cargo xtask docs          # markdownlint + Mermaid parse (needs npm ci)
+cargo xtask docs          # rumdl lint and format checks + Mermaid parse
+cargo xtask docs --fix    # format Markdown in place, then lint and parse
 cargo xtask lint          # fmt --check + clippy
 cargo xtask test
 cargo xtask coverage      # test coverage summary (cargo-llvm-cov)
@@ -19,10 +20,10 @@ cargo xtask changelog     # regenerate CHANGELOG.md (needs git-cliff)
 cargo xtask prep-release 0.2.0   # bump, changelog, checks, commit, tag (see Releases)
 ```
 
-`docs` uses `markdownlint-cli2` and `mermaid`, which `package.json` pins as dev
-dependencies. Run `npm ci` once to install them. Without them `docs` is
-skipped on your machine, and fails when `CI` is set. The Mermaid check only
-parses the diagrams, so it needs no browser.
+`docs` uses rumdl from the Nix dev shell. Run `npm ci` to install the Mermaid
+parser and its dependencies. With tools missing, the task skips locally and
+fails in CI or when run with `--require` or `--fix`. The Mermaid check needs
+no browser.
 
 ## Coverage
 

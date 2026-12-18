@@ -1,0 +1,8 @@
+# SPDX-License-Identifier: MIT
+# SPDX-FileCopyrightText: 2026 Tom Saeger <tom.saeger@gmail.com>
+
+[global]
+include = ["README.md", "AGENTS.md", "docs/**/*.md"]
+exclude = ["docs/superpowers/**"]
+# Preserve hand-wrapped prose, HTML in Mermaid labels, and table alignment.
+disable = ["MD013", "MD033", "MD060"]
